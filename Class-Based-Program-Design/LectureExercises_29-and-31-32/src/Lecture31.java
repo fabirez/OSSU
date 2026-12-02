@@ -63,12 +63,27 @@ import tester.*;
 import java.util.HashMap;
 
 
+class CPVertex{
+	Vertex parent;
+	Vertex children;
+	int weight;
+	CPVertex(Vertex parent, Vertex children, int weight){
+		this.parent = parent;
+		this.children = children;
+		this.weight = weight;
+	}
+
+	// return this parent
+	Vertex getParent(){ return this.parent; }
+	// return this children
+	Vertex getChildren(){ return this.children; }
+	// return this children
+	int getWeight(){ return this.weight; }
+}
+
 class Vertex {
   // ... any data about vertices, such as people's names, or place's GPS coordinates ...
 	String name;
-	// NOTE: i suppose that the weight in this graph are all positive integer or zero. 
-	// - 1 can be used as a placeholder 
-	int weight = -1;
   IList<Edge> outEdges; // edges from this node
 	Vertex(IList<Edge> outEdges){ this.outEdges=outEdges; }
 	Vertex(){ this.outEdges = new MtLo<Edge>(); }
@@ -88,9 +103,6 @@ class Vertex {
 		}
 		return false;
 	}
-
-	// produce the current weight of this vertex
-	int getWeight(){ return this.weight; }
 
 	// TODO: test
 	boolean isFork(){ return this.outEdges.length() > 1; }
@@ -129,62 +141,65 @@ class Graph {
 	// Returns true if in the graph we have an edge pointing to the given vertex; otherwise false.
 	boolean hasPath(Vertex v) { return this.allVertices.get(0).hasPathTo(v, new MtLo<Vertex>()); }
 
-	IList<Vertex> getPath(Deque<Vertex> alreadySeen, Vertex finalNode){
-		Vertex currFinalNode = finalNode;
-		int i = 0;
-		int len = alreadySeen.size();
-		IList<Vertex> res = new MtLo<Vertex>();
-		res = res.add(currFinalNode);
-
-		while(i < len){
-		  if(alreadySeen.get(i).hasEdgeOut(currFinalNode)){
-		    res = res.add(alreadySeen.get(i));
-				currFinalNode = alreadySeen.get(i);
-			}
-			i = i + 1;
-		}
-
-		return res;
-	}
-
-	boolean searchHelp(Vertex from, Vertex to) {
+	IList<Vertex> searchHelp(Vertex from, Vertex to) {
 		Deque<Vertex> alreadySeen = new Deque<Vertex>();
-		PriorityQueue<Vertex> worklist = new PriorityQueue<Vertex>(new CompWeightVertex());
-		// IList<Vertex> res = new MtLo<Vertex>();
+		PriorityQueue<CPVertex> worklist = new PriorityQueue<CPVertex>(new CompWeightCPVertex());
+		HashMap<Vertex, Vertex> tmp = new HashMap<Vertex,Vertex>();
+		// all the HashMap<From, To>
+		IList<Vertex> res = new MtLo<Vertex>();
+		// Initialize the worklist with the from vertex and weight = 0
+		worklist.add(new CPVertex(from, from, 0), 0);
+    // Graph
+    //     B --- C --- D
+    //  /  |     |\    | \
+    // A   |     I  \  |  E
+    //  \  | /   |   \ | /
+    //     H --- G --- F 
 
-		// EFFECT: Mutate, set the weight of the intial vertex (from) with 0.
-		from.weight = 0;
-		// Initialize the worklist with the from vertex
-		worklist.add(from, from.weight);
+
 		// As long as the worklist isn't empty...
 		while (!worklist.isEmpty()) {
-			Vertex next = worklist.remove();
-			int currWeight = next.weight;
+			CPVertex cpv = worklist.remove();
+			Vertex next = cpv.getChildren();
+			Vertex parent = cpv.getParent();
+			int currWeight = cpv.getWeight();
+
 			if (next.equals(to)) {
-				return true; // Success!
+			  tmp.put(next, parent);
+				// Until the children is different from his parent
+				// The only one that is equal is the from node 
+				Vertex curr = next; 
+				// System.out.println(tmp.get(curr));
+				// System.out.println(curr);
+				while(tmp.get(curr) != curr){
+					// Children: Parent
+					// Add himselff 
+					res = res.add(curr);
+					// get the parent  
+					curr = tmp.get(curr);
+				}
+				// Add the initial node  
+				res = res.add(curr);
+
+				return res; // Success!
 			}
 			else if (alreadySeen.contains(next)) {
 				// do nothing: we've already seen this one
 			}
-			else {						
-				
+			else {
 				// add all the neighbors of next to the worklist for further processing
 				for (Edge e : next.outEdges) {
-					// 1. Get all the vertex from this node
-					// 2. Update their weight
-					// 3. Get the cheapest one with PriorityQueue (worklist.add)
-					// Handle the worklist with the vertex and the weight of the vertex
-					//	the weight related to this vertex, should be unique.
-
 					int edgeToWeight = e.getWeight() + currWeight;
-					worklist.add(e.to, edgeToWeight);
+					worklist.add(new CPVertex(next, e.to, edgeToWeight), edgeToWeight);
 				}
 				// add next to alreadySeen, since we're done with it
 				alreadySeen.addAtHead(next);
+				tmp.put(next, parent);
 			}
 		}
+		
 		// We haven't found the to vertex, and there are no more to try
-		return false;
+		return res;
 	}
 
 }
@@ -237,14 +252,30 @@ class ExamplesGraph{
 	void initData(){
 		// Vertex
 		this.v0 = new Vertex();
+		this.v0.name = "A";
 		this.v1 = new Vertex();
+		this.v1.name = "B";
 		this.v2 = new Vertex();
+		this.v2.name = "C";
 		this.v3 = new Vertex();
+		this.v3.name = "D";
 		this.v4 = new Vertex();
+		this.v4.name = "E";
 		this.v5 = new Vertex();
+		this.v5.name = "F";
 		this.v6 = new Vertex();
+		this.v6.name = "G";
 		this.v7 = new Vertex();
+		this.v7.name = "H";
 		this.v8 = new Vertex();
+		this.v8.name = "I";
+
+		// Graph
+		//		 B --- C --- D
+		//  /  |     | \   | \
+		// A	 |		 I	\	 |  E
+		//	\  | /   |   \ | /
+		//		 H --- G --- F 
 
 		// Edges
 
@@ -374,9 +405,9 @@ class ExamplesGraph{
 		
 		// Graph
 		//		 1 --- 2 --- 3
-		//  /  |     |     | \
-		// 0	 |		 8		   | 4
-		//	\  | /   |     | /
+		//  /  |     | \   | \
+		// 0	 |		 8  \	 |  4
+		//	\  | /   |   \ | /
 		//		 7 --- 6 --- 5 
 		IList<Vertex> allVertex = new ConsLo<Vertex>(this.v0,
 			new ConsLo<Vertex>(this.v1,
@@ -397,27 +428,62 @@ class ExamplesGraph{
 
 	void testSearchHelp(Tester t){
 		this.initData();
-
-		// Graph g1:
-		/*
+		/* Graph g1:
 				 1 --- 2 --- 3
-		  /  |     |     | \
-		 0	 |		8		   |   4
-			\  | /   |     | /
-				7 --- 6 --- 5 
+		  /  |     | \   | \
+		 0	 |		 8  \	 |  4
+			\  | /   |   \ | /
+				 7 --- 6 --- 5 
 		*/
+
+    /* Graph g1 (with vertex names):
+         B --- C --- D
+      /  |     |\    | \
+     A   |     I  \  |  E
+      \  | /   |   \ | /
+         H --- G --- F 
+		*/
+
+		// NOTE: test used for boolean searchHelp(...),
 		// t.checkExpect(this.g1.searchHelp(this.v0, this.v0), true);
 		// t.checkExpect(this.g1.searchHelp(this.v0, this.v1), true);
 		// t.checkExpect(this.g1.searchHelp(this.v0, this.v2), true);
-
+		// t.checkExpect(this.g1.searchHelp(this.v0, this.v4), true);
 		// t.checkExpect(this.g1.searchHelp(this.v0, this.v3), true);
 		// t.checkExpect(this.g1.searchHelp(this.v0, this.v4), true);
 
-		ArrayList<Vertex> exp = new ArrayList();
-		exp.add(this.v0, this.v7, this.v6, this.v5, this.v4);
+
+		IList<Vertex> exp = new MtLo<Vertex>();
+		exp = exp.insert(this.v0);
+		exp = exp.insert(this.v7);
+		exp = exp.insert(this.v6);
+		exp = exp.insert(this.v5);
+		exp = exp.insert(this.v4);
+
+
 		t.checkExpect(this.g1.searchHelp(this.v0, this.v4), exp);
 
-		// t.checkExpect(this.g1.searchHelp(this.v4, this.v0), true);
+		IList<Vertex> exp1 = new MtLo<Vertex>();
+		exp1 = exp1.insert(this.v0);
+		t.checkExpect(this.g1.searchHelp(this.v0, this.v0), exp1);
+
+		IList<Vertex> exp2 = new MtLo<Vertex>();
+		exp2 = exp2.insert(this.v0);
+		exp2 = exp2.insert(this.v1);
+		t.checkExpect(this.g1.searchHelp(this.v0, this.v1), exp2);
+
+		IList<Vertex> exp3 = new MtLo<Vertex>();
+		exp3 = exp3.insert(this.v0);
+		exp3 = exp3.insert(this.v1);
+		exp3 = exp3.insert(this.v2);
+		t.checkExpect(this.g1.searchHelp(this.v0, this.v2), exp3);
+
+		IList<Vertex> exp4 = new MtLo<Vertex>();
+		exp4 = exp4.insert(this.v0);
+		exp4 = exp4.insert(this.v1);
+		exp4 = exp4.insert(this.v2);
+		exp4 = exp4.insert(this.v3);
+		t.checkExpect(this.g1.searchHelp(this.v0, this.v3), exp4);
 	}
 }
 

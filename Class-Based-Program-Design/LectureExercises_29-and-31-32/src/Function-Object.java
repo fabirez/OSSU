@@ -1,6 +1,3 @@
-import java.util.HashMap;
-import java.util.Set;
-
 interface IFunc<A, R> {
   R apply(A arg);
 }
@@ -41,9 +38,9 @@ class CompNumber implements IComparator<Integer>{
   public int compare(Integer n1, Integer n2){ return n1 - n2; }
 }
 
-// Compare weight of vertex satisfying min-heap
-class CompWeightVertex implements IComparator<Vertex>{
-  public int compare(Vertex v1, Vertex v2) { return v2.getWeight() - v1.getWeight(); }
+// Compare weight od vertex
+class CompWeightCPVertex implements IComparator<CPVertex>{
+  public int compare(CPVertex cpv1, CPVertex cpv2) { return cpv2.getWeight() - cpv1.getWeight(); }
 }
 
 
