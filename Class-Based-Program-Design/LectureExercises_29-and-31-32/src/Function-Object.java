@@ -39,8 +39,8 @@ class CompNumber implements IComparator<Integer>{
 }
 
 // Compare weight od vertex
-class CompWeightCPVertex implements IComparator<CPVertex>{
-  public int compare(CPVertex cpv1, CPVertex cpv2) { return cpv2.getWeight() - cpv1.getWeight(); }
+class CompWeightVertex implements IComparator<Vertex>{
+  public int compare(Vertex cpv1, Vertex cpv2) { return cpv2.getWeight() - cpv1.getWeight(); }
 }
 
 

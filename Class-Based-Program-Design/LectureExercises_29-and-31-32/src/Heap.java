@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.lang.Integer;
 import tester.*;
 
@@ -153,6 +154,90 @@ class Heap<T>{
 		return root;
 	}
 
+}
+
+
+// Using this version of the heap for the Djikstra original version,
+// The differences resides in the:
+//	- `void swap(int elIDX, int parentIDX) method`
+class DjiHeap<T> extends Heap<T>{
+	HashMap<T, Integer> itemsIDX = new HashMap<T, Integer>();
+
+	DjiHeap(ArrayList<T> items, IComparator<T> comparator){
+		super(items, comparator);
+		this.buildList(items);
+	}
+
+	DjiHeap(IComparator<T> comparator){
+		super(new ArrayList<T>(), comparator); 
+	}
+
+
+	// produce the index of the given element if exist, or produce -1.
+	int getIDX(T el){ return this.itemsIDX.getOrDefault(el, -1); }
+
+	// Adding a new element in the heap, preserving the fullness property
+	// EFFECT: Mutate the item property, itemsIDX property and swapping the given element in the right position.
+	void add(T el){
+		// Add the new el at the end of the heap
+		this.items.add(el);
+		// Set the new item  at the last IDX
+		this.itemsIDX.put(el, this.size() - 1);
+		// Find the right place, of the new el	
+		this.rightPlace(el, this.size() - 1);
+	}
+
+
+	// Swap the given elements
+	// (first arg) with the (second arg) and viceversa
+	// EFFECT: Swap the given elements 
+	// the first given el with the second given el and viceversa
+	// and mutate the property currIDX of the vertex with the new updated index.
+	void swap(int elIDX, int parentIDX){
+	  if(parentIDX < 0 || elIDX < 0 || parentIDX >= this.size() || elIDX >= this.size()){
+				throw new RuntimeException("The given index is greater or equal than the length or is less than zero.");
+		}
+		// Get first el from the given index
+		T firstEL = this.items.get(elIDX);
+		// Get second el from the given index
+		T secondEL = this.items.get(parentIDX);
+		// Swap second el with the position of the first el
+		this.items.set(elIDX, secondEL);
+		// Update  property currIDX on second el
+		this.itemsIDX.put(secondEL, elIDX);
+		// Swap first el with the position of the second el
+		this.items.set(parentIDX, firstEL);
+		// Update property currIDX on first el
+		this.itemsIDX.put(firstEL, parentIDX);
+	}
+
+
+	T removeMax(){
+		if(this.size() <= 0) throw new RuntimeException("Cannot remove any item in an empty heap!");
+
+		int lastIDX = this.size() - 1;
+		int currIDX = 0;
+		T root = this.items.get(currIDX);
+		
+
+		// NOTE: i keep this part of the code here instead of abastracting with rightPlaceFromTop,
+		// beacuse it's the only time we need to **remove** an element from the array.
+
+		// Swap the firt item (root), with the last item
+		this.swap(currIDX, lastIDX);
+
+		// Remove the root (most valuable element) from the Heap
+		this.items.remove(lastIDX);
+		// Remove it from IDX
+		this.itemsIDX.remove(root);
+		// Check if heap had only one item, after the remove.
+		if(this.size() <= 0) return root;
+
+		// Find the right position for the new element that now is in the root position
+		rightPlaceFromTop(currIDX);
+
+		return root;
+	}
 }
 
 class ArrayUtils{

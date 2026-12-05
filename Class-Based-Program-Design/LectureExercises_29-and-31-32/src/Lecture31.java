@@ -63,32 +63,27 @@ import tester.*;
 import java.util.HashMap;
 
 
-class CPVertex{
-	Vertex parent;
-	Vertex children;
-	int weight;
-	CPVertex(Vertex parent, Vertex children, int weight){
-		this.parent = parent;
-		this.children = children;
-		this.weight = weight;
-	}
-
-	// return this parent
-	Vertex getParent(){ return this.parent; }
-	// return this children
-	Vertex getChildren(){ return this.children; }
-	// return this children
-	int getWeight(){ return this.weight; }
-}
-
 class Vertex {
   // ... any data about vertices, such as people's names, or place's GPS coordinates ...
 	String name;
+	Vertex parent;
+	// NOTE: -1 is used as a placeholder:
+	//	ASSUME: weights are only positive integers or 0
+	int weight = -1;
   IList<Edge> outEdges; // edges from this node
 	Vertex(IList<Edge> outEdges){ this.outEdges=outEdges; }
 	Vertex(){ this.outEdges = new MtLo<Edge>(); }
 	// TODO: remove after debug
 	Vertex(String name){ this.outEdges = new MtLo<Edge>(); this.name = name;}
+
+	// return this parent
+	Vertex getParent(){ return this.parent; }
+	// return the weight 
+	int getWeight(){ return this.weight; }
+	// EFFECT: mutate the parent property with the given parent
+	void setParent(Vertex parent) { this.parent = parent; }
+	// EFFECT: mutate the weight property with the given value
+	void setWeight(int weight) { this.weight = weight; }
 
 	IList<Edge> getAllEdge(){ return this.outEdges; }
 	boolean hasEdgeOut(Vertex v){ return this.outEdges.some(new SameVertex(v)); }
@@ -143,12 +138,18 @@ class Graph {
 
 	IList<Vertex> searchHelp(Vertex from, Vertex to) {
 		Deque<Vertex> alreadySeen = new Deque<Vertex>();
-		PriorityQueue<CPVertex> worklist = new PriorityQueue<CPVertex>(new CompWeightCPVertex());
+		// Children -> Children:Parent we get the idx from CPVertex.
+		PriorityQueue<Vertex> worklist = new PriorityQueue<Vertex>(new CompWeightVertex());
 		HashMap<Vertex, Vertex> tmp = new HashMap<Vertex,Vertex>();
-		// all the HashMap<From, To>
+		// All the HashMap<From, To>
 		IList<Vertex> res = new MtLo<Vertex>();
-		// Initialize the worklist with the from vertex and weight = 0
-		worklist.add(new CPVertex(from, from, 0), 0);
+		// initialize the worklist with the from vertex and weight = 0
+		// EFFECT: mutate the parent property of the from (equal himself)
+		from.setParent(from);
+		// EFFECT: mutate the weight property of the weight (0)
+		from.setWeight(0);
+		worklist.add(from, 0);
+
     // Graph
     //     B --- C --- D
     //  /  |     |\    | \
@@ -159,21 +160,18 @@ class Graph {
 
 		// As long as the worklist isn't empty...
 		while (!worklist.isEmpty()) {
-			CPVertex cpv = worklist.remove();
-			Vertex next = cpv.getChildren();
-			Vertex parent = cpv.getParent();
-			int currWeight = cpv.getWeight();
+			Vertex next = worklist.remove();
+			Vertex parent = next.getParent();
+			int currWeight = next.getWeight();
 
 			if (next.equals(to)) {
 			  tmp.put(next, parent);
 				// Until the children is different from his parent
 				// The only one that is equal is the from node 
 				Vertex curr = next; 
-				// System.out.println(tmp.get(curr));
-				// System.out.println(curr);
 				while(tmp.get(curr) != curr){
 					// Children: Parent
-					// Add himselff 
+					// Add himself
 					res = res.add(curr);
 					// get the parent  
 					curr = tmp.get(curr);
@@ -190,7 +188,34 @@ class Graph {
 				// add all the neighbors of next to the worklist for further processing
 				for (Edge e : next.outEdges) {
 					int edgeToWeight = e.getWeight() + currWeight;
-					worklist.add(new CPVertex(next, e.to, edgeToWeight), edgeToWeight);
+
+					// get the idx of this vertex in the worklist if exist, otherwise produce -1;
+					int vIDX = worklist.getVertexIDX(e.to);
+
+					if(alreadySeen.contains(e.to)) { 
+					//	we already know the best way to got to that vertex then, it's usless to add it
+					}else if(vIDX == -1){
+						Vertex children = e.to;
+						//	we don't have any way to get there still then we can add it without comparation
+						children.setParent(next);
+						children.setWeight(edgeToWeight);
+						worklist.add(children, edgeToWeight); 
+					}else{
+					  Vertex children = e.to;
+					  // here the vIDX (vertex exist in the worklist)
+						int childrenWeight = e.to.getWeight();
+
+						if(childrenWeight > edgeToWeight){
+						  children.setParent(next);
+							// Set the new weight for the current vertex
+							children.setWeight(edgeToWeight);
+							// Update the position of this vertex, via upheap (for satisfying the priority queue)
+							worklist.upheap(children, vIDX);
+						}
+
+					}
+
+
 				}
 				// add next to alreadySeen, since we're done with it
 				alreadySeen.addAtHead(next);
@@ -293,8 +318,8 @@ class ExamplesGraph{
 
 		// Edges of vertex 1
 		//     1 -- 2
-		//     |
-		//     |
+		//  /  |
+		// 0   |
 		//	   |
 		//     7
 		this.e1_2 = new Edge(this.v1, this.v2,  8);
@@ -459,8 +484,6 @@ class ExamplesGraph{
 		exp = exp.insert(this.v6);
 		exp = exp.insert(this.v5);
 		exp = exp.insert(this.v4);
-
-
 		t.checkExpect(this.g1.searchHelp(this.v0, this.v4), exp);
 
 		IList<Vertex> exp1 = new MtLo<Vertex>();
