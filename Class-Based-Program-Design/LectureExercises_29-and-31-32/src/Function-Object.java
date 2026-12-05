@@ -43,6 +43,11 @@ class CompWeightVertex implements IComparator<Vertex>{
   public int compare(Vertex cpv1, Vertex cpv2) { return cpv2.getWeight() - cpv1.getWeight(); }
 }
 
+// Compare weight between Edges
+class CompWeightEdge implements IComparator<Edge1>{
+  public int compare(Edge1 e1, Edge1 e2) { return e1.getWeight() - e2.getWeight(); }
+}
+
 
 class IsHeavy implements IPred<Edge>{
   public boolean apply(Edge e){ return e.getWeight() > 0; }
