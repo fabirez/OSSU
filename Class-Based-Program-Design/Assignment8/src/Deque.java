@@ -457,7 +457,7 @@ class Node<T> extends ANode<T>{
 
   boolean contains(T el)
   {
-    if(el == this){
+    if(el.equals(this.getData())){
       return true;
     }else{
       return this.getNext().contains(el);
