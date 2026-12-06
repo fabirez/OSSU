@@ -76,6 +76,38 @@ A minimum spanning tree
  * From the description above, try implementing Prim’s algorithm yourself.
 */
 
+/*Exercise 
+ * Work through the code above, for the running example graph, and determine what the resulting tree would be.
+*/
+
+// A-B A-D B-E E-C D-F F-G
+
+/*Do Now!
+ * Why do we add BA to the frontier?
+ * Why do we add EA, when AE is already in the frontier? Why add EB?
+*/
+
+// > This doens't looks good, and we are only adding the source (from) not the to in the HashMap connected.
+
+/*Do Now!
+ * At several points, we added edges to the frontier that had duplicate edge weights.
+ * Does it matter which of those edges we take to use in our spanning tree (assuming they don’t create any cycles)?
+*/
+
+// > No.
+
+/*Exercise
+ * Prove that this algorithm actually works.
+ * Use a variant of the reasoning above (about why the globally minimum edge should be used)
+ * to argue that whenever we connect a new vertex to the growing tree,
+ * we could not possibly have produced a better path to get there, and therefore the tree is indeed minimal so far.
+*/
+
+/*Exercise
+ * Produce a big-O worst-case runtime analysis for Prim’s algorithm.
+*/
+
+
 import java.util.HashMap;
 import java.util.ArrayList;
 import tester.*;
