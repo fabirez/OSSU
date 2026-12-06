@@ -45,7 +45,7 @@ class CompWeightVertex implements IComparator<Vertex>{
 
 // Compare weight between Edges
 class CompWeightEdge implements IComparator<Edge1>{
-  public int compare(Edge1 e1, Edge1 e2) { return e1.getWeight() - e2.getWeight(); }
+  public int compare(Edge1 e1, Edge1 e2) { return e2.getWeight() - e1.getWeight(); }
 }
 
 

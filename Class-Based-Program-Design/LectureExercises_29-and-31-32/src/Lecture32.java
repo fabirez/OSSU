@@ -81,13 +81,13 @@ import java.util.ArrayList;
 import tester.*;
 
 class Vertex1 {
-  ArrayList<Edge1> outEdge1s;
+  ArrayList<Edge1> outEdges;
 	// Name of this vertex
 	String name;
-	Vertex1(ArrayList<Edge1> outEdge1s){ this.outEdge1s = outEdge1s; }
-	Vertex1(){ this.outEdge1s = new ArrayList<Edge1>(); }
+	Vertex1(ArrayList<Edge1> outEdges){ this.outEdges = outEdges; }
+	Vertex1(){ this.outEdges = new ArrayList<Edge1>(); }
 	// produce the edges of this vertex
-	ArrayList<Edge1> getEdge1s() { return this.outEdge1s; }
+	ArrayList<Edge1> getEdges() { return this.outEdges; }
 }
 
 class Edge1 {
@@ -118,6 +118,23 @@ class Graph1 {
 // [M]inimum [S]panning [T]rees Utility
 class MSTUtility{
 
+	// produce the cheapest edge from the given edges
+	// ASSUME: the given edges length >= 1
+	Edge1 getCheapestEdge(ArrayList<Edge1> edges){
+		// start with a random edge 
+		Edge1 cheapestEdge = edges.get(0);
+		// get most cheapest edge in the graph
+		for(Edge1 e: edges){
+			// get the so far cheapest weight edge
+			int weightCE   = cheapestEdge.getWeight();
+			// get the current edge weight
+			int weightCurr = e.getWeight();
+			// If the curr edge has the weight < thant the cheapest so far, then replace it.
+			if(weightCurr < weightCE){ cheapestEdge = e; }
+		}
+		return cheapestEdge;
+	}
+
 	// produce the most cheapest edges from a given graph
 	ArrayList<Edge1> minimumPrim(Graph1 g){
 		// All the vertices as a key, and with a value:
@@ -132,50 +149,64 @@ class MSTUtility{
 		// Getting all the edges in the given graph from each vertex
 		for(Vertex1 v: vertices){ 
 			hashVertices.put(v, false); 
-			ArrayList<Edge1> allEdge1s = v.getEdge1s();
+			ArrayList<Edge1> allEdges = v.getEdges();
 			// Setting all the available edge of this graph!
-			for(Edge1 e: allEdge1s){ edges.add(e); }
+			for(Edge1 e: allEdges){ edges.add(e); }
 		}
 
-		// start with a random edge 
-		Edge1 cheapestEdge1 = edges.get(0);
-		// get most cheapest edge in the graph
-		for(Edge1 e: edges){
-			// get the so far cheapest weight edge
-			int weightCE   = cheapestEdge1.getWeight();
-			// get the current edge weight
-			int weightCurr = e.getWeight();
-			// If the curr edge has the weight < thant the cheapest so far, then replace it.
-			if(weightCurr < weightCE){ cheapestEdge1 = e; }
-		}
-
+		Edge1 cheapestEdge = getCheapestEdge(edges);
 		// get the new edges from the "to" of the vertex.
-		Vertex1 v = cheapestEdge1.getTo();
+		Vertex1 vF = cheapestEdge.getFrom();
+		// get the new edges from the "to" of the vertex.
+		Vertex1 vT = cheapestEdge.getTo();
 
 		// get the edges 
-		ArrayList<Edge1> newCandidates  = v.getEdge1s();
+		ArrayList<Edge1> newCandidatesFrom = vF.getEdges();
+		ArrayList<Edge1> newCandidatesTo   = vT.getEdges();
 		
 		// best candindate (cheapest) from the existing Vertex1 in the graph.
 		PriorityQueue<Edge1> frontier = new PriorityQueue<Edge1>(new CompWeightEdge());
 
+		// TODO: check if this works fine, or needs change
+		// Add all the edge that comes out from the first cheapest global connection.
+		// (From to)
+
+		for(Edge1 nc: newCandidatesFrom){ frontier.add(nc, nc.getWeight()); }
+		for(Edge1 nc:   newCandidatesTo){ frontier.add(nc, nc.getWeight()); }
+
 		// final edges
 		ArrayList<Edge1> res = new ArrayList<Edge1>();
 
+		// Add the initial vertex "from" by the most cheapest edge 
+		hashVertices.put(vF, true);
+		// Add the initial vertex "to" by the most cheapest edge 
+		hashVertices.put(vT, true);
+		res.add(cheapestEdge);
 		// 
 		while(!frontier.isEmpty()){ 
 			// get the most cheapest available edge
 			Edge1 e   = frontier.remove();
-			// get the verex TO 
-			Vertex1 vTO = e.getTo();
-			// Sign the curr vertex as connected 
+			// get the vertex TO 
+      Vertex1 vTO = e.getTo();
+      
+      if(hashVertices.get(vTO)) {
+        // If where we are going, 
+        // Is a vertex that is providing other paths, 
+        // then we already have a way to go there (cycle)
+      }else {
+      // get the new edges from the vertex
+      ArrayList<Edge1> newEdges = vTO.getEdges();
+			
+			// get the vertex FROM 
+			Vertex1 vFROM = e.getFrom();
+			// Sign the vertex where this edges come FROM as connected 
+			hashVertices.put(vFROM, true);
+			// Sign the vertex where this edges goes TO as connected 
 			hashVertices.put(vTO, true);
-			// get the new edges from the vertex
-			ArrayList<Edge1> newEdge1s = vTO.getEdge1s();
 			// Add this edge to the res
 			res.add(e);
 
-			for(Edge1 ne: newEdge1s){
-
+			for(Edge1 ne: newEdges){
 				// Get the final vertex "destination" from this new edge
 				Vertex1 currV = ne.getTo();
 
@@ -187,11 +218,10 @@ class MSTUtility{
 				}
 
 			}
-
+      }
 		}
 
 		return res;
-
 	}
 }
 
@@ -207,7 +237,7 @@ class ExamplesGraph1{
 	Vertex1 f;
 	Vertex1 g;
 
-	// Edge1s 
+	// Edges 
 	Edge1 a_b;
 	Edge1 a_c;
 	Edge1 a_d;
@@ -264,62 +294,62 @@ class ExamplesGraph1{
 		this.a_b = new Edge1(this.a, this.b, 1);
 		this.a_c = new Edge1(this.a, this.c, 2);
 		this.a_d = new Edge1(this.a, this.d, 1);
-		this.a.outEdge1s = new ArrayList<Edge1>();
-		this.a.outEdge1s.add(this.a_b); this.a.outEdge1s.add(this.a_c); this.a.outEdge1s.add(this.a_d);
+		this.a.outEdges = new ArrayList<Edge1>();
+		this.a.outEdges.add(this.a_b); this.a.outEdges.add(this.a_c); this.a.outEdges.add(this.a_d);
 
 		this.b_a = new Edge1(this.b, this.a, 1);
 		this.b_c = new Edge1(this.b, this.c, 3);
 		this.b_e = new Edge1(this.b, this.e, 2);
-		this.b.outEdge1s = new ArrayList<Edge1>();
-		this.b.outEdge1s.add(this.b_a);
-		this.b.outEdge1s.add(this.b_c);
-		this.b.outEdge1s.add(this.b_e);
+		this.b.outEdges = new ArrayList<Edge1>();
+		this.b.outEdges.add(this.b_a);
+		this.b.outEdges.add(this.b_c);
+		this.b.outEdges.add(this.b_e);
 
 		this.c_a = new Edge1(this.c, this.a, 2);
 		this.c_b = new Edge1(this.c, this.b, 3);
 		this.c_e = new Edge1(this.c, this.e, 2);
 		this.c_d = new Edge1(this.c, this.d, 4);
 		this.c_f = new Edge1(this.c, this.f, 5);
-		this.c.outEdge1s = new ArrayList<Edge1>();
-		this.c.outEdge1s.add(this.c_a);
-		this.c.outEdge1s.add(this.c_b);
-		this.c.outEdge1s.add(this.c_e);
-		this.c.outEdge1s.add(this.c_d);
-		this.c.outEdge1s.add(this.c_f);
+		this.c.outEdges = new ArrayList<Edge1>();
+		this.c.outEdges.add(this.c_a);
+		this.c.outEdges.add(this.c_b);
+		this.c.outEdges.add(this.c_e);
+		this.c.outEdges.add(this.c_d);
+		this.c.outEdges.add(this.c_f);
 
 		this.d_a = new Edge1(this.d, this.a, 1);
 		this.d_c = new Edge1(this.d, this.c, 4);
 		this.d_e = new Edge1(this.d, this.e, 2);
 		this.d_f = new Edge1(this.d, this.f, 2);
 		this.d_g = new Edge1(this.d, this.g, 2);
-		this.d.outEdge1s = new ArrayList<Edge1>();
-		this.d.outEdge1s.add(this.d_a);
-		this.d.outEdge1s.add(this.d_c);
-		this.d.outEdge1s.add(this.d_e);
-		this.d.outEdge1s.add(this.d_f);
-		this.d.outEdge1s.add(this.d_g);
+		this.d.outEdges = new ArrayList<Edge1>();
+		this.d.outEdges.add(this.d_a);
+		this.d.outEdges.add(this.d_c);
+		this.d.outEdges.add(this.d_e);
+		this.d.outEdges.add(this.d_f);
+		this.d.outEdges.add(this.d_g);
 
 		this.e_b = new Edge1(this.e, this.b, 2);
 		this.e_c = new Edge1(this.e, this.c, 2);
 		this.e_d = new Edge1(this.e, this.d, 2);
-		this.e.outEdge1s = new ArrayList<Edge1>();
-		this.e.outEdge1s.add(this.e_b);
-		this.e.outEdge1s.add(this.e_c);
-		this.e.outEdge1s.add(this.e_d);
+		this.e.outEdges = new ArrayList<Edge1>();
+		this.e.outEdges.add(this.e_b);
+		this.e.outEdges.add(this.e_c);
+		this.e.outEdges.add(this.e_d);
 
 		this.f_c = new Edge1(this.f, this.c, 5);
 		this.f_d = new Edge1(this.f, this.d, 2);
 		this.f_g = new Edge1(this.f, this.g, 2);
-		this.f.outEdge1s = new ArrayList<Edge1>();
-		this.f.outEdge1s.add(this.f_c);
-		this.f.outEdge1s.add(this.f_d);
-		this.f.outEdge1s.add(this.f_g);
+		this.f.outEdges = new ArrayList<Edge1>();
+		this.f.outEdges.add(this.f_c);
+		this.f.outEdges.add(this.f_d);
+		this.f.outEdges.add(this.f_g);
 
 		this.g_d = new Edge1(this.g, this.d, 2);
 		this.g_f = new Edge1(this.g, this.f, 2);
-		this.g.outEdge1s = new ArrayList<Edge1>();
-		this.g.outEdge1s.add(this.g_d);
-		this.g.outEdge1s.add(this.g_f);
+		this.g.outEdges = new ArrayList<Edge1>();
+		this.g.outEdges.add(this.g_d);
+		this.g.outEdges.add(this.g_f);
 
 		ArrayList<Vertex1> allVertices = new ArrayList<Vertex1>();
 		allVertices.add(this.a);
@@ -349,9 +379,47 @@ class ExamplesGraph1{
 		this.initData();
 		
 		ArrayList<Edge1> exp = new ArrayList<Edge1>();
+		exp.add(this.a_b);
+		exp.add(this.a_d);
+		exp.add(this.b_e);
+		exp.add(this.d_f);
+		exp.add(this.e_c);
+		exp.add(this.f_g);
 		t.checkExpect(this.uMTS.minimumPrim(this.g1), exp);
 	}
 	
+
+	void testCheapestEdge(Tester t){
+		this.initData();
+
+		ArrayList<Edge1> aloe = new ArrayList<Edge1>();
+		aloe.add(this.b_a); // Weight 1
+		aloe.add(this.b_c); // Weight 3
+		aloe.add(this.b_e); // Weight 2
+		t.checkExpect(this.uMTS.getCheapestEdge(aloe), this.b_a);
+
+		ArrayList<Edge1> aloe1 = new ArrayList<Edge1>();
+		aloe1.add(this.b_a); // Weight 1
+		t.checkExpect(this.uMTS.getCheapestEdge(aloe1), this.b_a);
+
+		ArrayList<Edge1> aloe2 = new ArrayList<Edge1>();
+		aloe2.add(this.b_a); // Weight 1
+		aloe2.add(this.a_d); // Weight 1
+		t.checkExpect(this.uMTS.getCheapestEdge(aloe2), this.b_a);
+
+		ArrayList<Edge1> aloe3 = new ArrayList<Edge1>();
+		aloe3.add(this.a_d); // Weight 1
+		aloe3.add(this.b_a); // Weight 1
+		t.checkExpect(this.uMTS.getCheapestEdge(aloe3), this.a_d);
+
+		ArrayList<Edge1> aloe4 = new ArrayList<Edge1>();
+		aloe4.add(this.c_a); // Weight 2
+		aloe4.add(this.c_b); // Weight 3 
+		aloe4.add(this.c_e); // Weight 2
+		aloe4.add(this.c_d); // Weight 4
+		aloe4.add(this.c_f); // Weight 5
+		t.checkExpect(this.uMTS.getCheapestEdge(aloe4), this.c_a);
+	}
 }
 
 
