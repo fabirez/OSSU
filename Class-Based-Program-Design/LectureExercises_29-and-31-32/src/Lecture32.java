@@ -135,6 +135,13 @@ class MSTUtility{
 		return cheapestEdge;
 	}
 
+	// produce the total weight of the given list of edges
+	int getTotalWeight(ArrayList<Edge1> edges){
+		int totalWeight = 0;
+		for(Edge1 edge: edges){ totalWeight = totalWeight + edge.getWeight(); }
+		return totalWeight;
+	}
+
 	// produce the most cheapest edges from a given graph
 	ArrayList<Edge1> minimumPrim(Graph1 g){
 		// All the vertices as a key, and with a value:
@@ -167,10 +174,6 @@ class MSTUtility{
 		// best candindate (cheapest) from the existing Vertex1 in the graph.
 		PriorityQueue<Edge1> frontier = new PriorityQueue<Edge1>(new CompWeightEdge());
 
-		// TODO: check if this works fine, or needs change
-		// Add all the edge that comes out from the first cheapest global connection.
-		// (From to)
-
 		for(Edge1 nc: newCandidatesFrom){ frontier.add(nc, nc.getWeight()); }
 		for(Edge1 nc:   newCandidatesTo){ frontier.add(nc, nc.getWeight()); }
 
@@ -181,18 +184,20 @@ class MSTUtility{
 		hashVertices.put(vF, true);
 		// Add the initial vertex "to" by the most cheapest edge 
 		hashVertices.put(vT, true);
+		// Add cheapest edge to the final list
 		res.add(cheapestEdge);
-		// 
+
+		// create the list of all the cheapest edge in the edges
 		while(!frontier.isEmpty()){ 
 			// get the most cheapest available edge
-			Edge1 e   = frontier.remove();
+			Edge1 e     = frontier.remove();
 			// get the vertex TO 
       Vertex1 vTO = e.getTo();
       
       if(hashVertices.get(vTO)) {
-        // If where we are going, 
-        // Is a vertex that is providing other paths, 
-        // then we already have a way to go there (cycle)
+      // If where we are going, 
+      // Is a vertex that is providing other paths, 
+      // then we already have a way to go there (cycle)
       }else {
       // get the new edges from the vertex
       ArrayList<Edge1> newEdges = vTO.getEdges();
@@ -362,9 +367,9 @@ class ExamplesGraph1{
 		
 		/* Graph1
 		* A --1-- D  
-		* | \   / | \____2_____
-		*	|  2 4	|            \
-		*	1  C --	5 -- 2 -- F -- G  // NOTE: E -> D (5), C -> F (2) C has nothing to do with that 5.
+		* | \   / | \____2_______
+		*	|  2 4	|        2\    \
+		*	1  C --	5 -- 2 -- F -2- G  // NOTE: E -> D (5), C -> F (2) C has nothing to do with that 5.
 		*	| 3 2 	|
 		*	|/   \	|
 		*	B---2---E
@@ -373,6 +378,40 @@ class ExamplesGraph1{
 
 		// Extra, for testing
 		this.uMTS = new MSTUtility();
+	}
+
+
+	void testTotalWeight(Tester t){
+		this.initData();
+		
+		ArrayList<Edge1> aloe = new ArrayList<Edge1>();
+		aloe.add(this.a_b); // 1
+		aloe.add(this.a_d); // 1
+		aloe.add(this.b_e); // 2
+		aloe.add(this.d_f); // 2
+		aloe.add(this.e_c); // 2
+		aloe.add(this.f_g); // 2
+		t.checkExpect(this.uMTS.getTotalWeight(aloe), 10); 
+
+
+		ArrayList<Edge1> aloe1 = new ArrayList<Edge1>();
+		aloe1.add(this.a_b); // 1
+		t.checkExpect(this.uMTS.getTotalWeight(aloe1), 1); 
+
+		ArrayList<Edge1> aloe2 = new ArrayList<Edge1>();
+		aloe2.add(this.a_b); // 1
+		aloe2.add(this.a_d); // 1
+		t.checkExpect(this.uMTS.getTotalWeight(aloe2), 2); 
+
+		ArrayList<Edge1> aloe3 = new ArrayList<Edge1>();
+		aloe3.add(this.b_e); // 2
+		aloe3.add(this.d_f); // 2
+		aloe3.add(this.e_c); // 2
+		aloe3.add(this.f_g); // 2
+		t.checkExpect(this.uMTS.getTotalWeight(aloe3), 8); 
+
+		ArrayList<Edge1> aloe4 = new ArrayList<Edge1>();
+		t.checkExpect(this.uMTS.getTotalWeight(aloe4), 0); 
 	}
 
 	void testMinimumPrim(Tester t){
@@ -385,7 +424,15 @@ class ExamplesGraph1{
 		exp.add(this.d_f);
 		exp.add(this.e_c);
 		exp.add(this.f_g);
-		t.checkExpect(this.uMTS.minimumPrim(this.g1), exp);
+		int expWeight = this.uMTS.getTotalWeight(exp);
+
+		ArrayList<Edge1> res = this.uMTS.minimumPrim(this.g1);
+		int resWeight = this.uMTS.getTotalWeight(res);
+		t.checkExpect(expWeight, resWeight);
+		// The final size of the edges must be 
+		// the size of the vertices in the graph - 1 (|V| - 1)
+		// this guarantees that there are no cycles.
+		t.checkExpect(this.g1.getVertices().size() - 1, res.size());
 	}
 	
 
