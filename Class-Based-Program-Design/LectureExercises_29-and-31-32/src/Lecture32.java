@@ -108,6 +108,43 @@ A minimum spanning tree
 */
 
 
+/*Do Now!
+ * Brainstorm some ideas for how to keep track of this information. 
+ * How can we tell apart two distinct trees?
+*/
+
+// >  We need to have a key, for sure, that acts as a id.
+// >  An HashMap can works here!
+
+/*Do Now!
+ * Careful!
+ * Why must we union the representatives of two nodes, and not the nodes themselves?
+*/
+
+// > Beacuse, it's what make the group, "island".
+// > If we have a spanning tree that looks like this:
+// > A < - B
+// > ^
+// > |
+// > C
+// > And if we need to merge the "island" that A has, we can easily connect that with the new 
+// > reapresentive of another node
+// > Z
+// > ^
+// > |
+// > A < - B
+// > ^
+// > |
+// > C
+// > Now everythin "in" A and A itself are rapresent by Z.
+
+
+/*Do Now! 
+ * Again, why must we only ever union two representatives, and not two arbitrary nodes?
+*/
+
+// > It's the same as above
+
 import java.util.HashMap;
 import java.util.ArrayList;
 import tester.*;
