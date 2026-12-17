@@ -13,6 +13,12 @@ import java.awt.Color;
 import javalib.worldimages.*;
 
 
+class Graph{
+	ArrayList<Cell> outCell;
+	Graph(ArrayList<Cell> outCell){ this.outCell = outCell; }
+	ArrayList<Cell> getAllCell(){ return this.outCell; }
+}
+
 // The nodes presents in the path
 // - It is networked to edges (that goes to other cells)
 //		- it can have max 4 edges
@@ -192,7 +198,7 @@ class MazeDimension{
 
 class MazeWorld extends World {
 	// Size of the rendered board
-	static int BOARD_SIZE = 400;
+	static int BOARD_SIZE = 900;
 	// contains all the info about the size, width and height.
 	// MazeDimension mazeDimension = new MazeDimension();
 	MazeDimension mazeDimension;
@@ -220,6 +226,79 @@ class MazeWorld extends World {
 		}
 		return scene;
   }
+
+
+	public void onTick(){
+		this.bfs();
+	}
+
+
+	public void bfs(){ 
+		Cell cellTopLeft = this.board.get(0).get(0);
+		int lastColIDX = this.mazeDimension.getHeight() - 1;
+		int lastRowIDX = this.mazeDimension.getWidth() - 1;
+		Cell cellBottomRight = this.board.get(lastColIDX).get(lastRowIDX);
+		this.searchHelp(cellTopLeft, cellBottomRight, new Queue<Cell>()); 
+	}	
+
+	//  
+	public ArrayList<Cell> reconstruct(HashMap<String, Edge> cameFromEdge, Cell to){
+
+		Cell startingCell = this.board.get(0).get(0);
+		ArrayList<Cell> res = new ArrayList<Cell>();
+		// Add the final cell
+		res.add(to);
+		// intialize next with from 
+		Cell next = to;
+
+		while(!next.name.equals(startingCell.name)){ 
+			Edge e = cameFromEdge.get(next.name);
+			// From where this cell comes from
+			next = e.getFrom();
+			// Add it to the res
+			res.add(next);
+		}
+		return res;
+	}
+
+	public void searchHelp(Cell from, Cell to, Queue<Cell> worklist){
+		// Add the intial cell (from) in the worklist
+		worklist.add(from);
+		// All the cells that we already saw, find the cheapest path
+		ArrayList<Cell> alreadySeen = new ArrayList<Cell>();
+		// Record where this edges come from, for backtracking later
+		HashMap<String, Edge> cameFromEdge = new HashMap<String, Edge>();
+
+		// Until there are new cells to explore
+		while(!worklist.isEmpty()){
+			// Get the next cell
+			Cell next = worklist.remove();
+			if(next.equals(to)){
+				to.color = Color.RED;
+				ArrayList<Cell> res = this.reconstruct(cameFromEdge, next);
+				for(Cell c: res){ 
+					c.color = Color.BLUE; 
+				}
+				this.makeScene();
+				// Success!!!
+				return;
+				// break;
+			}else if(alreadySeen.contains(next)){
+				// Then do nothing
+			}else{
+				for(Edge e: next.getOutEdges()){
+					worklist.add(e.to);
+					if(!alreadySeen.contains(e.getTo())){ cameFromEdge.put(e.getTo().name, e); }
+				}
+				// Add this cell to alreadySeen
+				alreadySeen.add(next);
+				// EFFECT: Update the current cell color
+				next.color = Color.CYAN;
+				// EFFECT: Update the scene
+				this.makeScene();
+			}
+		}
+	}
 
 
 	ArrayList<ArrayList<Cell>> generateBoard(){
@@ -361,6 +440,195 @@ class MazeWorld extends World {
 		}
 
 		return board;
+	}
+}
+
+
+class UtilityGraph{
+	Graph board;
+	UtilityGraph(Graph board){ this.board = board; }
+
+	//  retunr the starting cell from this graph.
+	Cell getStartingCell(){ return this.board.getAllCell().get(0); }
+	//  retunr the starting cell from this graph.
+	Cell getLastCell(){ 
+		ArrayList<Cell> aloc = this.board.getAllCell();
+		int len = aloc.size();
+		return aloc.get(len - 1); 
+	}
+	// prdocue the path of the cells, use to find the target starting from the target .
+	public ArrayList<Cell> reconstruct(HashMap<String, Edge> cameFromEdge, Cell target){
+		// Cell startingCell = this.board.get(0).get(0);
+		Cell startingCell = this.getStartingCell();
+		ArrayList<Cell> res = new ArrayList<Cell>();
+		// Add the final cell
+		res.add(target);
+		// intialize next with from 
+		Cell next = target;
+		while(!next.name.equals(startingCell.name)){ 
+
+			for(Edge e: next.getOutEdges()){
+				// The cell where this one comes from ( x-A )
+				Edge comeFrom = cameFromEdge.get(e.getTo().name);
+
+				// Add the one we come from 
+				if(comeFrom != null){ 
+					// Add the cell from where this cell comes from
+					res.add(e.getTo());
+					// Become the nwe next.
+					next = e.getTo();
+					break;
+				}
+			}
+
+
+		}
+		return res;
+
+	}
+
+}
+
+
+class ExampleUtilityGraph{
+	// Cells
+	Cell A0;
+	Cell B1;
+	Cell C2;
+	Cell D3;
+	Cell E4;
+	Cell F5;
+	Cell G6;
+	Cell H7;
+	Cell I8;
+
+	// Edges
+	Edge eA0_B1;
+	Edge eA0_D3;
+
+	Edge eB1_C2;
+	Edge eB1_E4;
+	Edge eB1_A0;
+
+	Edge eC2_F5;
+	Edge eC2_B1;
+
+	Edge eD3_G6;
+	Edge eD3_E4;
+	Edge eD3_A0;
+
+	Edge eE4_F5;
+	Edge eE4_H7;
+	Edge eE4_D3;
+	Edge eE4_B1;
+
+	Edge eF5_I8;
+	Edge eF5_E4;
+
+	Edge eG6_H7;
+	Edge eG6_D3;
+
+	Edge eH7_I8;
+	Edge eH7_E4;
+
+	Edge eI8_F5;
+	Edge eI8_H7;
+
+	// Graph
+	Graph g1;
+
+	// Utility Graph
+	UtilityGraph uG;
+
+	void initData(){
+		this.A0 = new Cell();
+		this.A0.name = "A0";
+
+		this.B1 = new Cell();
+		this.B1.name = "B1";
+
+		this.C2 = new Cell();
+		this.C2.name = "C2";
+
+		this.D3 = new Cell();
+		this.D3.name = "D3";
+
+		this.E4 = new Cell();
+		this.E4.name = "E4";
+
+		this.F5 = new Cell();
+		this.F5.name = "F5";
+
+		this.G6 = new Cell();
+		this.G6.name = "G6";
+
+		this.H7 = new Cell();
+		this.H7.name = "H7";
+
+		this.I8 = new Cell();
+		this.I8.name = "I8";
+
+		this.eA0_B1 = new Edge(this.A0, this.B1, 0);
+		this.eA0_D3 = new Edge(this.A0, this.D3, 0);
+
+		this.eB1_C2 = new Edge(this.B1, this.C2, 0);
+		this.eB1_E4 = new Edge(this.B1, this.E4, 0);
+		// this.eB1_A0 = new Edge(this.B1, this.A0, 0);
+
+		this.eC2_F5 = new Edge(this.C2, this.F5, 0);
+		// this.eC2_B1 = new Edge(this.C2, this.B1, 0);
+
+		this.eD3_G6 = new Edge(this.D3, this.G6, 0);
+		this.eD3_E4 = new Edge(this.D3, this.E4, 0);
+		// this.eD3_A0 = new Edge(this.D3, this.A0, 0);
+
+		this.eE4_F5 = new Edge(this.E4, this.F5, 0);
+		this.eE4_H7 = new Edge(this.E4, this.H7, 0);
+		// this.eE4_D3 = new Edge(this.E4, this.D3, 0);
+		// this.eE4_B1 = new Edge(this.E4, this.B1, 0);
+
+		this.eF5_I8 = new Edge(this.F5, this.I8, 0);
+		// this.eF5_E4 = new Edge(this.F5, this.E4, 0);
+
+		this.eG6_H7 = new Edge(this.G6, this.H7, 0);
+		// this.eG6_D3 = new Edge(this.G6, this.D3, 0);
+
+		this.eH7_I8 = new Edge(this.H7, this.I8, 0);
+		// this.eH7_E4 = new Edge(this.H7, this.E4, 0);
+
+		// this.eI8_F5 = new Edge(this.I8, this.F5, 0);
+		// this.eI8_H7 = new Edge(this.I8, this.H7, 0);
+
+		ArrayList<Cell> aloc = new ArrayList<Cell>();
+		aloc.add(this.A0);
+		aloc.add(this.B1);
+		aloc.add(this.C2);
+		aloc.add(this.D3);
+		aloc.add(this.E4);
+		aloc.add(this.F5);
+		aloc.add(this.G6);
+		aloc.add(this.H7);
+		aloc.add(this.I8);
+		this.g1 = new Graph(aloc);
+
+		this.uG = new UtilityGraph(this.g1);
+	}
+
+
+	void testReconstruct(Tester t){
+		this.initData();
+		Cell target = this.uG.getLastCell();
+		HashMap<String, Edge> cameFromEdge = new HashMap<String, Edge>();
+		cameFromEdge.put("F5", this.eF5_I8);
+		cameFromEdge.put("E4", this.eE4_F5);
+		cameFromEdge.put("B1", this.eB1_E4);
+		cameFromEdge.put("A0", this.eA0_B1);
+		ArrayList<Cell> exp = new ArrayList<Cell>();
+		exp.add(this.A0);
+		exp.add(this.B1);
+		exp.add(this.E4);
+		exp.add(this.F5);
+		// t.checkExpect(this.uG.reconstruct(cameFromEdge, target), exp);
 	}
 }
 
@@ -767,8 +1035,8 @@ class ExamplesMazeDimension{
 
 class ExamplesMazeWorld{
   void testMazeWorld(Tester t){
-		MazeDimension mazeDs = new MazeDimension(16, 16);
+		MazeDimension mazeDs = new MazeDimension(30, 30);
     MazeWorld g = new MazeWorld(mazeDs);
-    g.bigBang(MazeWorld.BOARD_SIZE, MazeWorld.BOARD_SIZE);
+    g.bigBang(MazeWorld.BOARD_SIZE, MazeWorld.BOARD_SIZE, 1);
   }
 }
