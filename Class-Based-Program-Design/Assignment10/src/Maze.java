@@ -2,6 +2,13 @@
  * - [x] Part 1:  
  *   - [x] Construct and display random mazes graphically using Kruskal’s algorithm and Union/Find (below). 
  *   - [x] When running the program the output should look similar to the first picture above.
+ * - [x] Part 2:
+ *   - [x] Display the maze graphically and animate the search for the path.
+ *   - [x] Allow the user to choose one of two algorithms for finding the path:
+ *				Breadth-First Search or Depth-First Search.
+ *					If the user presses the ’B’ key, the maze will be solved via BFS,
+ *					if the user presses the ’D’ key, the maze will be solved via DFS.
+ *   - [x] Display the solution path connecting the start and end, once it’s found
 */
 
 import java.util.ArrayList;
@@ -69,7 +76,6 @@ class Cell{
 
 	Cell(){ this.outEdges=new ArrayList<Edge>(); }
 
-
 	// produce all the edges out from this node.
 	ArrayList<Edge> getOutEdges(){ return this.outEdges; }
 
@@ -77,14 +83,9 @@ class Cell{
   public WorldImage draw(){ return new RectangleImage(this.w, this.h, OutlineMode.SOLID, this.color); }
 
   // draws this Cell on the background at x, y and
+  void drawAt(int col, int row, WorldScene s) { s.placeImageXY(this.draw(), col + this.w / 2, row + this.h / 2); }
+
   // draws the edges (Wall) from this Cell on the background
-  void drawAt(int col, int row, WorldScene s) 
-	{
-
-		s.placeImageXY(this.draw(), col + this.w / 2, row + this.h / 2);
-	}
-
-	// return rectural images representing the walls (edges) around this cell
   public void drawEdges(WorldScene s){
 		// flag for walls
 		//	true if the wall exist
@@ -134,7 +135,9 @@ class Edge{
 }
 
 
-
+// Utility maze contains:
+//	- the Union/Find methods 
+//	- how to draw the walls
 class UtilityMaze{
 	static Color COLOR_WALL = Color.BLACK;
 
@@ -227,16 +230,26 @@ class UtilityMaze{
 
 
 class MazeDimension{
+	// default width
+	static int MAZE_WIDTH = 16;
+	// default height
+	static int MAZE_HEIGHT = 16;
+	// default size
+	static int MAZE_SIZE = MazeDimension.MAZE_WIDTH * MazeDimension.MAZE_HEIGHT;
 	// width of the maze
-	int  mazeWidth = 16;
+	int  mazeWidth = MazeDimension.MAZE_WIDTH;
 	// height of the maze
-	int mazeHeight = 16;
+	int mazeHeight = MazeDimension.MAZE_HEIGHT;
 	// size of the maze
-	int   mazeSize = 16*16;
+	int   mazeSize = MAZE_SIZE;
 
 	
 	MazeDimension(){}
 	MazeDimension(int mazeWidth, int mazeHeight){
+		if(mazeWidth <= 0 || mazeHeight <= 0) {
+			new MazeDimension();
+			return;
+		}
 		this.mazeWidth = mazeWidth;
 		this.mazeHeight = mazeHeight;
 		this.mazeSize = mazeWidth * mazeHeight;
@@ -257,12 +270,14 @@ class MazeWorld extends World {
 	static Color INIT_CLR = Color.GREEN;
 	// Default color of the last cell  (btm-right)
 	static Color END_CLR = Color.MAGENTA;
+	// Utilities for maze 
+	static UtilityMaze UM = new UtilityMaze();
 	// contains all the info about the size, width and height.
 	MazeDimension mazeDimension; 
 	// collection used for the worklist inside the search (bfs, dfs)
 	ICollection<Cell> worklist;
 	// All the cells that we already saw, find the cheapest path
-	ArrayList<Cell> alreadySeen;
+	HashMap<Cell, Boolean> alreadySeen;
 	// Record where this edges come from, for backtracking later
 	HashMap<String, Edge> cameFromEdge;
 	// State of the maze "idle", "running"
@@ -305,9 +320,7 @@ class MazeWorld extends World {
 
 	// reset baord to the inital state
 	// EFFECT: change the color of all the cells in the current maze to the initial one
-	// EFFECT: update the scene
 	public void repaint(){
-
 		for(int i = 0; i < this.board.size(); i = i + 1){
 			for(int j = 0; j < this.board.get(i).size(); j++){
 				Cell c = this.board.get(i).get(j);
@@ -323,8 +336,6 @@ class MazeWorld extends World {
 				}
 			}
 		}
-		// Update the scene
-		this.makeScene();
 	}
 
 	public void onTick(){
@@ -340,14 +351,15 @@ class MazeWorld extends World {
 		int lastColIDX = this.mazeDimension.getHeight() - 1;
 		int lastRowIDX = this.mazeDimension.getWidth() - 1;
 		Cell cellBottomRight = this.board.get(lastColIDX).get(lastRowIDX);
-		this.searchHelp(cellBottomRight, this.worklist); 
+		this.searchHelp(cellBottomRight); 
 	}	
 
 	// backtrack the whole path, that we used for finding the target
 	// produce the list of vertex that we visited for finding the target.
-	public ArrayList<Cell> reconstruct(HashMap<String, Edge> cameFromEdge, Cell to){
+	public ArrayList<Cell> reconstruct(Cell to){
 		// Get the initial cell ( top - left )
 		Cell startingCell = this.board.get(0).get(0);
+		// final path, list of cells
 		ArrayList<Cell> res = new ArrayList<Cell>();
 		// Add the final cell
 		res.add(to);
@@ -355,7 +367,7 @@ class MazeWorld extends World {
 		Cell next = to;
 
 		while(!next.name.equals(startingCell.name)){ 
-			Edge e = cameFromEdge.get(next.name);
+			Edge e = this.cameFromEdge.get(next.name);
 			// From where this cell comes from
 			next = e.getFrom();
 			// Add it to the res
@@ -364,26 +376,26 @@ class MazeWorld extends World {
 		return res;
 	}
 
-	public void searchHelp(Cell to, ICollection<Cell> worklist){
+	public void searchHelp(Cell to){
 			// Get the next cell
-			Cell next = worklist.remove();
+			Cell next = this.worklist.remove();
 			if(next.equals(to)){ // Success!!!
-				ArrayList<Cell> res = this.reconstruct(cameFromEdge, next);
+				ArrayList<Cell> res = this.reconstruct(next);
 				for(Cell c: res){ c.color = Color.BLUE; }
 				this.mazeState = "idle";
 				return;
-			}else if(alreadySeen.contains(next)){ // Then do nothing
+			}else if(this.alreadySeen.containsKey(next)){ // Then do nothing
 			}else{
 				for(Edge e: next.getOutEdges()){
-					if(!alreadySeen.contains(e.getTo())){ 
+					if(!this.alreadySeen.containsKey(e.getTo())){ 
 						// Add this new edge in the worklist
-						worklist.add(e.to);
+						this.worklist.add(e.to);
 						// Record it
-						cameFromEdge.put(e.getTo().name, e); 
+						this.cameFromEdge.put(e.getTo().name, e); 
 					}
 				}
 				// Add this cell to alreadySeen
-				alreadySeen.add(next);
+				this.alreadySeen.put(next, true);
 				// EFFECT: Update the current cell color
 				next.color = Color.CYAN;
 			}
@@ -399,7 +411,7 @@ class MazeWorld extends World {
 				this.repaint();
 				this.worklist = new Queue<Cell>();
 				// All the cells that we already saw, find the cheapest path
-				this.alreadySeen = new ArrayList<Cell>();
+				this.alreadySeen = new HashMap<Cell, Boolean>();
 				// Record where this edges come from, for backtracking later
 				this.cameFromEdge = new HashMap<String, Edge>();
 				Cell cellTopLeft = this.board.get(0).get(0);
@@ -411,7 +423,7 @@ class MazeWorld extends World {
 			this.repaint();
 			this.worklist = new Stack<Cell>();
 			// All the cells that we already saw, find the cheapest path
-			this.alreadySeen = new ArrayList<Cell>();
+			this.alreadySeen = new HashMap<Cell, Boolean>();
 			// Record where this edges come from, for backtracking later
 			this.cameFromEdge = new HashMap<String, Edge>();
 			Cell cellTopLeft = this.board.get(0).get(0);
@@ -446,7 +458,7 @@ class MazeWorld extends World {
 		// String: String
 		HashMap<String, String> representatives = new HashMap<String, String>();
 		// All the edges in the curr maze sorted by the weight
-		ArrayList<Edge> worklist = new ArrayList<Edge>();
+		ArrayList<Edge> aloesSorted = new ArrayList<Edge>();
 		// All the edges that network a cell to another cell
 		ArrayList<Edge> aloes = new ArrayList<Edge>();
 		// the Minimum Spanning Trees from this graph
@@ -544,13 +556,12 @@ class MazeWorld extends World {
         }
 		}
 
-		// Adding and sorting via heap all the edges in the worklist.
-		worklist = new ArrayUtils().heapsort(aloes, new CompEdges());
+		// Adding and sorting via heap all the edges in the aloesSorted.
+		aloesSorted = new ArrayUtils().heapsort(aloes, new CompEdges());
 
 		// until there's more than one tree
-		while(!worklist.isEmpty()){
-			// get the next cheapest edge of the graph: suppose it connects X and Y.
-			Edge   cheapestEdge = worklist.remove(0);
+		for(int i = 0; i < aloesSorted.size(); i = i + 1){
+			Edge   cheapestEdge = aloesSorted.get(i);
 
 			Cell fromCell = cheapestEdge.getFrom();
 			Cell   toCell = cheapestEdge.getTo();
@@ -558,8 +569,8 @@ class MazeWorld extends World {
 			String fromCellName = cheapestEdge.getFrom().name;
 			String   toCellName = cheapestEdge.getTo().name;
 
-			UtilityMaze uM = new UtilityMaze();
-			if(uM.find(representatives, fromCellName).equals(uM.find(representatives, toCellName))){
+
+			if(UM.find(representatives, fromCellName).equals(UM.find(representatives, toCellName))){
 				// There are already in the same group, or they will be and create a cycle.
 			}else{
 			// Record this edge in edgesInTree
@@ -568,9 +579,9 @@ class MazeWorld extends World {
 			fromCell.getOutEdges().add(cheapestEdge);
 			toCell.getOutEdges().add(new Edge(toCell, fromCell, cheapestEdge.getWeight()));
 			// union them
-			uM.union(representatives,
-			      uM.find(representatives, fromCellName),
-			      uM.find(representatives, toCellName));
+			UM.union(representatives,
+			      UM.find(representatives, fromCellName),
+			      UM.find(representatives, toCellName));
 			}
 		}
 
@@ -707,13 +718,14 @@ class ExampleUtilityGraph{
 		cameFromEdge.put("F5", this.eE4_F5);
 		cameFromEdge.put("E4", this.eB1_E4);
 		cameFromEdge.put("B1", this.eA0_B1);
+		g.cameFromEdge = cameFromEdge;
 		ArrayList<Cell> exp = new ArrayList<Cell>();
 		exp.add(this.I8);
 		exp.add(this.F5);
 		exp.add(this.E4);
 		exp.add(this.B1);
 		exp.add(this.A0);
-		t.checkExpect(g.reconstruct(cameFromEdge, target), exp);
+		t.checkExpect(g.reconstruct(target), exp);
 	}
 }
 
@@ -1099,21 +1111,21 @@ class ExamplesMazeDimension{
 	void testGetWidth(Tester t){
 		this.initData();
 		t.checkExpect( this.mazeDs1.getWidth(),  16);
-		t.checkExpect( this.mazeDs2.getWidth(), 0);
+		t.checkExpect( this.mazeDs2.getWidth(),  16);
 		t.checkExpect( this.mazeDs3.getWidth(), 240);
 	}
 
 	void testGetHeight(Tester t){
 		this.initData();
 		t.checkExpect(this.mazeDs1.getHeight(),  16);
-		t.checkExpect(this.mazeDs2.getHeight(), 0);
+		t.checkExpect(this.mazeDs2.getHeight(),  16);
 		t.checkExpect(this.mazeDs3.getHeight(), 240);
 	}
 
 	void testGetSize(Tester t){
 		this.initData();
 		t.checkExpect(  this.mazeDs1.getSize(), 256);
-		t.checkExpect(  this.mazeDs2.getSize(), 0);
+		t.checkExpect(  this.mazeDs2.getSize(), 256);
 		t.checkExpect(  this.mazeDs3.getSize(), 57600);
 	}
 }

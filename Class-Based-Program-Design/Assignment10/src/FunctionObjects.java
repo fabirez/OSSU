@@ -20,25 +20,3 @@ interface IComparator<T>
 class CompEdges implements IComparator<Edge>{
   public int compare(Edge e1, Edge e2){ return e2.getWeight() - e1.getWeight(); }
 }
-
-// class PriorityHeap<T> implements ICollection<T>{
-// 	Heap<T> contents;
-// 	PriorityHeap(IComparator<T> comparator){
-// 		this.contents = new Heap<T>(comparator);
-// 	}
-// 	// produce true if the PriorityHeap is empty (content.size <= 0)
-// 	// otherwise false.
-// 	public boolean isEmpty(){ return this.contents.isEmpty(); }
-// 	// EFFECT: adds the item to the priority heap
-// 	public void add(T item){
-// 		  this.contents.add(item); 
-// 			return;
-// 	}
-// 	// Returns the first item of the collection
-// 	// EFFECT: removes that first item
-// 	public T remove(){
-// 		  T el = this.contents.removeMax(); 
-// 			return el;
-// 	}
-//
-// }
