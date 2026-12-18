@@ -1,7 +1,7 @@
 /*
- * - [ ] Part 1:  
- *   - [ ] Construct and display random mazes graphically using Kruskal’s algorithm and Union/Find (below). 
- *   - [ ] When running the program the output should look similar to the first picture above.
+ * - [x] Part 1:  
+ *   - [x] Construct and display random mazes graphically using Kruskal’s algorithm and Union/Find (below). 
+ *   - [x] When running the program the output should look similar to the first picture above.
 */
 
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ class Cell{
 	// All the edges out from this node.
 	ArrayList<Edge> outEdges;
 	// Color of the current cell
-	Color color = Color.GRAY;
+	Color color = MazeWorld.CELL_CLR;
 
 	Cell(int x, int y, int w, int h, ArrayList<Edge> outEdges){ 
 		if(outEdges.size() > 4){ throw new IllegalArgumentException("Cell cannot have more than 4 edges."); }
@@ -55,12 +55,25 @@ class Cell{
 		this.outEdges=outEdges; 
 		this.name=name; 
 	}
+
+	Cell(int x, int y, int w, int h, ArrayList<Edge> outEdges, String name, Color color){ 
+		if(outEdges.size() > 4){ throw new IllegalArgumentException("Cell cannot have more than 4 edges."); }
+		this.x = x;
+		this.y = y;
+		this.w = w;
+		this.h = h;
+		this.outEdges=outEdges; 
+		this.name=name; 
+		this.color = color;
+	}
+
 	Cell(){ this.outEdges=new ArrayList<Edge>(); }
 
 
 	// produce all the edges out from this node.
 	ArrayList<Edge> getOutEdges(){ return this.outEdges; }
 
+	// return a rectangle image that represent this cell
   public WorldImage draw(){ return new RectangleImage(this.w, this.h, OutlineMode.SOLID, this.color); }
 
   // draws this Cell on the background at x, y and
@@ -69,6 +82,10 @@ class Cell{
 	{
 
 		s.placeImageXY(this.draw(), col + this.w / 2, row + this.h / 2);
+	}
+
+	// return rectural images representing the walls (edges) around this cell
+  public void drawEdges(WorldScene s){
 		// flag for walls
 		//	true if the wall exist
 		//	false if the wall doesn't exist
@@ -82,10 +99,14 @@ class Cell{
 			//	right
 			if(e.getTo().x == (this.x + this.w)){ flagRight = false; }
 		}
+			//	top
+			if(this.y == 0){ new UtilityMaze().drawWallTop(this.w, this.h, this.x, this.y, s); }
+			//	left
+			if(this.x == 0){ new UtilityMaze().drawWallLeft(this.w, this.h, this.x, this.y, s); }
 		
 		// Draw the walls
-		if(flagBottm){ new UtilityMaze().drawWallBot(this.w, this.h, col, row, s); }
-		if(flagRight){ new UtilityMaze().drawWallRight(this.w, this.h, col, row, s); }
+		if(flagBottm){ new UtilityMaze().drawWallBot(this.w, this.h, this.x, this.y, s); }
+		if(flagRight){ new UtilityMaze().drawWallRight(this.w, this.h, this.x, this.y, s); }
 	}
 }
 
@@ -122,13 +143,20 @@ class UtilityMaze{
 	// return the rapresentive of the given vertex name 
 	// ASSUME: the vertex name can be used as identifier.
 	<T> T find(HashMap<T, T> representatives, T vertexName){
-		// if a node name maps to itself, then it is the representative; 
-		if(representatives.get(vertexName).equals(vertexName)){
-			return vertexName;
-		}else{
-			// otherwise, “follow the links” 
-			return this.find(representatives, representatives.get(vertexName));
+		/* Recursive Way
+		* if a node name maps to itself, then it is the representative; 
+		* if(representatives.get(vertexName).equals(vertexName)){
+		* 	return vertexName;
+		* }else{
+		* 	// otherwise, “follow the links” 
+		* 	return this.find(representatives, representatives.get(vertexName));
+		* }
+		*/
+
+		while(!representatives.get(vertexName).equals(vertexName)){
+			vertexName = representatives.get(vertexName);
 		}
+		return vertexName;
 	}
 
 	// EFFECT: set the representatives of the fiven from, to the given to.
@@ -144,17 +172,28 @@ class UtilityMaze{
 		s.placeImageXY(
 			// Draw the line that represent the wall between the Cells
 			// Vertical Line |
-			// new LineImage(new Posn(0, h), COLOR_WALL),
 			new RectangleImage(1, h, OutlineMode.SOLID, COLOR_WALL),
-			// new LineImage(new Posn(100, 100), COLOR_WALL),
 			// Chooose where on x draw it
 			col + w,  // Right (with vertical line)
-			// 100,
 			// Chooose where on y draw it
 			row + centerY
-			// 100
 		);
 	}
+
+  // Draws the Wall left on the given cell
+	void drawWallLeft(int w, int h, int col, int row, WorldScene s){
+		int centerY = h / 2;
+		s.placeImageXY(
+			// Draw the line that represent the wall between the Cells
+			// Vertical Line |
+			new RectangleImage(1, h, OutlineMode.SOLID, COLOR_WALL),
+			// Chooose where on x draw it
+			col + 0,  // Right (with vertical line)
+			// Chooose where on y draw it
+			row + centerY
+		);
+	}
+
 
   // Draws the Wall bottom on the given cell
 	void drawWallBot(int w, int h, int col, int row, WorldScene s){
@@ -162,12 +201,25 @@ class UtilityMaze{
 		s.placeImageXY(
 			// Draw the entire line
 			// Horizontal Line -
-			// new LineImage(new Posn(w, 0), COLOR_WALL),
 			new RectangleImage(w, 1, OutlineMode.SOLID, COLOR_WALL),
 			// Choose where on x draw it
 			col + centerX,
 			// Choose where on y draw it
 			row + h // Bottom (with horizontal line)
+		);
+	}
+
+  // Draws the Wall top on the given cell
+	void drawWallTop(int w, int h, int col, int row, WorldScene s){
+		int centerX = w / 2;
+		s.placeImageXY(
+			// Draw the entire line
+			// Horizontal Line -
+			new RectangleImage(w, 1, OutlineMode.SOLID, COLOR_WALL),
+			// Choose where on x draw it
+			col + centerX,
+			// Choose where on y draw it
+			row + 0 // Bottom (with horizontal line)
 		);
 	}
 
@@ -199,9 +251,23 @@ class MazeDimension{
 class MazeWorld extends World {
 	// Size of the rendered board
 	static int BOARD_SIZE = 900;
+	// Default color of the cells
+	static Color CELL_CLR = Color.GRAY;
+	// Default color of the initial cell (top-left)
+	static Color INIT_CLR = Color.GREEN;
+	// Default color of the last cell  (btm-right)
+	static Color END_CLR = Color.MAGENTA;
 	// contains all the info about the size, width and height.
-	// MazeDimension mazeDimension = new MazeDimension();
-	MazeDimension mazeDimension;
+	MazeDimension mazeDimension; 
+	// collection used for the worklist inside the search (bfs, dfs)
+	ICollection<Cell> worklist;
+	// All the cells that we already saw, find the cheapest path
+	ArrayList<Cell> alreadySeen;
+	// Record where this edges come from, for backtracking later
+	HashMap<String, Edge> cameFromEdge;
+	// State of the maze "idle", "running"
+	String mazeState = "idle";
+	
 
   // The whole maze
   ArrayList<ArrayList<Cell>> board;
@@ -209,14 +275,22 @@ class MazeWorld extends World {
 		this.mazeDimension = mazeDimension; 
 		this.board = this.generateBoard();
 	}
-	// Uses the default value, declared above.
-	MazeWorld(){ }
+	// Uses the default value
+	MazeWorld(){ 
+		this.mazeDimension = new MazeDimension(); 
+		this.board = this.generateBoard();
+	}
 
   // draws the game
   public WorldScene makeScene() { 
-		// int w = this.mazeDimension.getWidth();
-		// int h = this.mazeDimension.getHeight();
-		WorldScene scene = new WorldScene(BOARD_SIZE, BOARD_SIZE);
+		//d imension of the row
+		int rows = this.mazeDimension.getWidth(); 
+		//dimension of the col
+		int cols = this.mazeDimension.getHeight();
+		int csz = Math.max(1, Math.min(BOARD_SIZE / cols, BOARD_SIZE / rows));
+		int  sceneWidth = rows * csz;
+		int sceneHeight = cols * csz;
+		WorldScene scene = new WorldScene(sceneWidth, sceneHeight);
 		for(ArrayList<Cell> r: this.board)
 		{
 			for(Cell c: r)
@@ -224,26 +298,55 @@ class MazeWorld extends World {
 				c.drawAt(c.x, c.y, scene);
 			}
 		}
+
+		this.drawWalls(scene);
 		return scene;
   }
 
+	// reset baord to the inital state
+	// EFFECT: change the color of all the cells in the current maze to the initial one
+	// EFFECT: update the scene
+	public void repaint(){
 
-	public void onTick(){
-		this.bfs();
+		for(int i = 0; i < this.board.size(); i = i + 1){
+			for(int j = 0; j < this.board.get(i).size(); j++){
+				Cell c = this.board.get(i).get(j);
+				if(i == 0 && j == 0){ 
+					// Then it's the first cell
+					c.color = MazeWorld.INIT_CLR; 
+				}else if(i == this.board.size() - 1 && j == this.board.get(i).size() - 1) { 
+					// Then it's the last cell
+					c.color = MazeWorld.END_CLR; 
+				}else{
+					// Then it's something between the first and last cell
+					c.color = MazeWorld.CELL_CLR;
+				}
+			}
+		}
+		// Update the scene
+		this.makeScene();
 	}
 
+	public void onTick(){
+		if(this.mazeState.equals("running")){ 
+			this.search(); 
+		}else{
+			// Idle.	
+		}
+	}
 
-	public void bfs(){ 
-		Cell cellTopLeft = this.board.get(0).get(0);
+	// Start the searching using bfs
+	public void search(){ 
 		int lastColIDX = this.mazeDimension.getHeight() - 1;
 		int lastRowIDX = this.mazeDimension.getWidth() - 1;
 		Cell cellBottomRight = this.board.get(lastColIDX).get(lastRowIDX);
-		this.searchHelp(cellTopLeft, cellBottomRight, new Queue<Cell>()); 
+		this.searchHelp(cellBottomRight, this.worklist); 
 	}	
 
-	//  
+	// backtrack the whole path, that we used for finding the target
+	// produce the list of vertex that we visited for finding the target.
 	public ArrayList<Cell> reconstruct(HashMap<String, Edge> cameFromEdge, Cell to){
-
+		// Get the initial cell ( top - left )
 		Cell startingCell = this.board.get(0).get(0);
 		ArrayList<Cell> res = new ArrayList<Cell>();
 		// Add the final cell
@@ -261,57 +364,84 @@ class MazeWorld extends World {
 		return res;
 	}
 
-	public void searchHelp(Cell from, Cell to, Queue<Cell> worklist){
-		// Add the intial cell (from) in the worklist
-		worklist.add(from);
-		// All the cells that we already saw, find the cheapest path
-		ArrayList<Cell> alreadySeen = new ArrayList<Cell>();
-		// Record where this edges come from, for backtracking later
-		HashMap<String, Edge> cameFromEdge = new HashMap<String, Edge>();
-
-		// Until there are new cells to explore
-		while(!worklist.isEmpty()){
+	public void searchHelp(Cell to, ICollection<Cell> worklist){
 			// Get the next cell
 			Cell next = worklist.remove();
-			if(next.equals(to)){
-				to.color = Color.RED;
+			if(next.equals(to)){ // Success!!!
 				ArrayList<Cell> res = this.reconstruct(cameFromEdge, next);
-				for(Cell c: res){ 
-					c.color = Color.BLUE; 
-				}
-				this.makeScene();
-				// Success!!!
+				for(Cell c: res){ c.color = Color.BLUE; }
+				this.mazeState = "idle";
 				return;
-				// break;
-			}else if(alreadySeen.contains(next)){
-				// Then do nothing
+			}else if(alreadySeen.contains(next)){ // Then do nothing
 			}else{
 				for(Edge e: next.getOutEdges()){
-					worklist.add(e.to);
-					if(!alreadySeen.contains(e.getTo())){ cameFromEdge.put(e.getTo().name, e); }
+					if(!alreadySeen.contains(e.getTo())){ 
+						// Add this new edge in the worklist
+						worklist.add(e.to);
+						// Record it
+						cameFromEdge.put(e.getTo().name, e); 
+					}
 				}
 				// Add this cell to alreadySeen
 				alreadySeen.add(next);
 				// EFFECT: Update the current cell color
 				next.color = Color.CYAN;
-				// EFFECT: Update the scene
-				this.makeScene();
 			}
+	}
+
+
+	// handle key event
+	// EFFECT: if the user presses 
+	//	the ’B’ key, the maze will be solved via BFS,
+	//	the ’D’ key, the maze will be solved via DFS.
+	public void onKeyEvent(String key){
+		if(key.equals("B")){ 
+				this.repaint();
+				this.worklist = new Queue<Cell>();
+				// All the cells that we already saw, find the cheapest path
+				this.alreadySeen = new ArrayList<Cell>();
+				// Record where this edges come from, for backtracking later
+				this.cameFromEdge = new HashMap<String, Edge>();
+				Cell cellTopLeft = this.board.get(0).get(0);
+				this.worklist.add(cellTopLeft);
+				this.mazeState = "running";
+				this.search(); 
+		}
+		if(key.equals("D")){ 
+			this.repaint();
+			this.worklist = new Stack<Cell>();
+			// All the cells that we already saw, find the cheapest path
+			this.alreadySeen = new ArrayList<Cell>();
+			// Record where this edges come from, for backtracking later
+			this.cameFromEdge = new HashMap<String, Edge>();
+			Cell cellTopLeft = this.board.get(0).get(0);
+			this.worklist.add(cellTopLeft);
+			this.mazeState = "running";
+			this.search(); 
 		}
 	}
 
 
+	// draw the walls 
+	public void drawWalls(WorldScene s){
+		for(ArrayList<Cell> row: this.board){
+			for(Cell c: row){ c.drawEdges(s); }
+		}
+	}
+
+	
+	// generate the board (maze) 
 	ArrayList<ArrayList<Cell>> generateBoard(){
 		ArrayList<ArrayList<Cell>> board = new ArrayList<ArrayList<Cell>>();
 		ArrayList<Cell> row = new ArrayList<Cell>();
-		int w = this.mazeDimension.getWidth();
-		int h = this.mazeDimension.getHeight();
 		// dimesion of the board (col * row)
 		int s = this.mazeDimension.getSize();
-		//dimension of the row
+		//d imension of the row
 		int r = this.mazeDimension.getWidth(); 
 		//dimension of the col
 		int c = this.mazeDimension.getHeight();
+		// size of the cell
+		int csz = Math.max(1, Math.min(BOARD_SIZE / c, BOARD_SIZE / r));
 
 		// String: String
 		HashMap<String, String> representatives = new HashMap<String, String>();
@@ -333,11 +463,16 @@ class MazeWorld extends World {
 			){
 
 				// The position x of the cell based on the row of the baord
-				int x = (i % r) * r;
+				int x = (i % r) * csz;
 				// The position y of the cell based on the col of the baard
-				int y = (int) Math.floor(i / c) * c;
+				int y = (int) Math.floor(i / r) * csz;
 				String nameCell = ("" + currChar) + countChar;
-				Cell cell = new Cell(x, y, w, h, new ArrayList<Edge>(), nameCell);			
+				// the color of the cell 
+				Color cellColor = MazeWorld.CELL_CLR;
+				// if it's the first, then change it 
+				if(i == 0){ cellColor = MazeWorld.INIT_CLR; 
+			  }else if(i == s - 1){ cellColor = MazeWorld.END_CLR; }
+				Cell cell = new Cell(x, y, csz, csz, new ArrayList<Edge>(), nameCell, cellColor);			
 				// increment the count char.
 				countChar = countChar + 1;
 				// If we are at the end of the alphabet, then restart from 'A'!
@@ -355,7 +490,7 @@ class MazeWorld extends World {
 				// If it's greater than 0, we have a prevCell.
 				if( i > 0 ){
 						//  this cell is the initial cell in this new row
-						if(i % w == 0){
+						if(i % r == 0){
 							// Increment it by one when we go in a new row!
 							 currRowIDX = currRowIDX + 1; 
 							// We don't want to network the last cell in prev row, 
@@ -370,7 +505,7 @@ class MazeWorld extends World {
 							//  number from (1, 20), +1 beacuse we don't want to have 0 as weight
 							int weightRight  = new Random().nextInt(20) + 1;
 							// Get the cell before the curr
-							Cell prevCellLeft = row.get((i % w) - 1);
+							Cell prevCellLeft = row.get((i % r) - 1);
 							// We are using the prevCell as from because
 							// at the initial cell, we don't have any more cell
 							// to network with.
@@ -396,14 +531,14 @@ class MazeWorld extends World {
 							// we can network the bottom edges.
 							ArrayList<Cell> prevRow  = board.get(currRowIDX - 1); 
 							// The cell above the curr one
-							Cell prevCellAbove = prevRow.get(i % w); 
+							Cell prevCellAbove = prevRow.get(i % r); 
 							Edge e = new Edge(prevCellAbove, cell, weightBottom);
 							aloes.add(e);
 						}
 					
 					}
         // When we fill fully a row in case is 14 * 14, then i +1 (because of the index) % 14 (size) it will be equal 0.
-        if((i + 1) % w == 0){
+        if((i + 1) % r == 0){
           board.add(row);
           row = new ArrayList<Cell>();
         }
@@ -442,53 +577,6 @@ class MazeWorld extends World {
 		return board;
 	}
 }
-
-
-class UtilityGraph{
-	Graph board;
-	UtilityGraph(Graph board){ this.board = board; }
-
-	//  retunr the starting cell from this graph.
-	Cell getStartingCell(){ return this.board.getAllCell().get(0); }
-	//  retunr the starting cell from this graph.
-	Cell getLastCell(){ 
-		ArrayList<Cell> aloc = this.board.getAllCell();
-		int len = aloc.size();
-		return aloc.get(len - 1); 
-	}
-	// prdocue the path of the cells, use to find the target starting from the target .
-	public ArrayList<Cell> reconstruct(HashMap<String, Edge> cameFromEdge, Cell target){
-		// Cell startingCell = this.board.get(0).get(0);
-		Cell startingCell = this.getStartingCell();
-		ArrayList<Cell> res = new ArrayList<Cell>();
-		// Add the final cell
-		res.add(target);
-		// intialize next with from 
-		Cell next = target;
-		while(!next.name.equals(startingCell.name)){ 
-
-			for(Edge e: next.getOutEdges()){
-				// The cell where this one comes from ( x-A )
-				Edge comeFrom = cameFromEdge.get(e.getTo().name);
-
-				// Add the one we come from 
-				if(comeFrom != null){ 
-					// Add the cell from where this cell comes from
-					res.add(e.getTo());
-					// Become the nwe next.
-					next = e.getTo();
-					break;
-				}
-			}
-
-
-		}
-		return res;
-
-	}
-
-}
-
 
 class ExampleUtilityGraph{
 	// Cells
@@ -537,9 +625,6 @@ class ExampleUtilityGraph{
 	// Graph
 	Graph g1;
 
-	// Utility Graph
-	UtilityGraph uG;
-
 	void initData(){
 		this.A0 = new Cell();
 		this.A0.name = "A0";
@@ -576,28 +661,28 @@ class ExampleUtilityGraph{
 		// this.eB1_A0 = new Edge(this.B1, this.A0, 0);
 
 		this.eC2_F5 = new Edge(this.C2, this.F5, 0);
-		// this.eC2_B1 = new Edge(this.C2, this.B1, 0);
+		this.eC2_B1 = new Edge(this.C2, this.B1, 0);
 
 		this.eD3_G6 = new Edge(this.D3, this.G6, 0);
 		this.eD3_E4 = new Edge(this.D3, this.E4, 0);
-		// this.eD3_A0 = new Edge(this.D3, this.A0, 0);
+		this.eD3_A0 = new Edge(this.D3, this.A0, 0);
 
 		this.eE4_F5 = new Edge(this.E4, this.F5, 0);
 		this.eE4_H7 = new Edge(this.E4, this.H7, 0);
-		// this.eE4_D3 = new Edge(this.E4, this.D3, 0);
-		// this.eE4_B1 = new Edge(this.E4, this.B1, 0);
+		this.eE4_D3 = new Edge(this.E4, this.D3, 0);
+		this.eE4_B1 = new Edge(this.E4, this.B1, 0);
 
 		this.eF5_I8 = new Edge(this.F5, this.I8, 0);
-		// this.eF5_E4 = new Edge(this.F5, this.E4, 0);
+		this.eF5_E4 = new Edge(this.F5, this.E4, 0);
 
 		this.eG6_H7 = new Edge(this.G6, this.H7, 0);
-		// this.eG6_D3 = new Edge(this.G6, this.D3, 0);
+		this.eG6_D3 = new Edge(this.G6, this.D3, 0);
 
 		this.eH7_I8 = new Edge(this.H7, this.I8, 0);
-		// this.eH7_E4 = new Edge(this.H7, this.E4, 0);
+		this.eH7_E4 = new Edge(this.H7, this.E4, 0);
 
-		// this.eI8_F5 = new Edge(this.I8, this.F5, 0);
-		// this.eI8_H7 = new Edge(this.I8, this.H7, 0);
+		this.eI8_F5 = new Edge(this.I8, this.F5, 0);
+		this.eI8_H7 = new Edge(this.I8, this.H7, 0);
 
 		ArrayList<Cell> aloc = new ArrayList<Cell>();
 		aloc.add(this.A0);
@@ -610,25 +695,25 @@ class ExampleUtilityGraph{
 		aloc.add(this.H7);
 		aloc.add(this.I8);
 		this.g1 = new Graph(aloc);
-
-		this.uG = new UtilityGraph(this.g1);
 	}
 
 
 	void testReconstruct(Tester t){
 		this.initData();
-		Cell target = this.uG.getLastCell();
+		Cell target = this.I8;
+		MazeWorld g = new MazeWorld();
 		HashMap<String, Edge> cameFromEdge = new HashMap<String, Edge>();
-		cameFromEdge.put("F5", this.eF5_I8);
-		cameFromEdge.put("E4", this.eE4_F5);
-		cameFromEdge.put("B1", this.eB1_E4);
-		cameFromEdge.put("A0", this.eA0_B1);
+		cameFromEdge.put("I8", this.eF5_I8);
+		cameFromEdge.put("F5", this.eE4_F5);
+		cameFromEdge.put("E4", this.eB1_E4);
+		cameFromEdge.put("B1", this.eA0_B1);
 		ArrayList<Cell> exp = new ArrayList<Cell>();
-		exp.add(this.A0);
-		exp.add(this.B1);
-		exp.add(this.E4);
+		exp.add(this.I8);
 		exp.add(this.F5);
-		// t.checkExpect(this.uG.reconstruct(cameFromEdge, target), exp);
+		exp.add(this.E4);
+		exp.add(this.B1);
+		exp.add(this.A0);
+		t.checkExpect(g.reconstruct(cameFromEdge, target), exp);
 	}
 }
 
@@ -1035,8 +1120,18 @@ class ExamplesMazeDimension{
 
 class ExamplesMazeWorld{
   void testMazeWorld(Tester t){
+
 		MazeDimension mazeDs = new MazeDimension(30, 30);
-    MazeWorld g = new MazeWorld(mazeDs);
-    g.bigBang(MazeWorld.BOARD_SIZE, MazeWorld.BOARD_SIZE, 1);
+		MazeWorld g = new MazeWorld(mazeDs);
+
+		int rows =  mazeDs.getWidth();
+		int cols =  mazeDs.getHeight();
+
+		int csz = Math.max(1, Math.min(MazeWorld.BOARD_SIZE / cols, MazeWorld.BOARD_SIZE / rows));
+
+		int  sceneWidth = rows * csz;
+		int sceneHeight = cols * csz;
+
+		g.bigBang(sceneWidth, sceneHeight, 0.001);
   }
 }
