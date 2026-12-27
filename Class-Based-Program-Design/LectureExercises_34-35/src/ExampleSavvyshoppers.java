@@ -157,6 +157,7 @@ public int bestScoreMemoITV(ArrayList<Integer> scores, ArrayList<Integer> costs,
         }
     }
   }
+}
 
 class UtilityTest{
   public ArrayList<ArrayList<Integer>> prefill(ArrayList<Integer> scores, int budget){
@@ -218,7 +219,7 @@ public class ExampleSavvyshoppers{
   @Test
   public void testBestScore(){
     this.initData();
-    // assertEquals(this.uSS.bestScore(this.scores, this.prices, 10), 16);
+    assertEquals(this.uSS.bestScore(this.scores, this.prices, 10), 16);
   }
 
   @Test
