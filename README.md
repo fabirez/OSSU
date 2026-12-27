@@ -13,7 +13,7 @@ Courses | Started | Finished | Article
 ## Core Programming
 
 - [x] [Systematic Program Design](https://learning.edx.org/course/course-v1:UBCx+SPD1x+2T2015) 
-- [ ] [Class-based Program Design](https://course.ccs.neu.edu/cs2510sp22/index.html) 
+- [x] [Class-based Program Design](https://course.ccs.neu.edu/cs2510sp22/index.html) 
 - [ ] [Programming Languages](https://courses.cs.washington.edu/courses/cse341/19sp/#lectures) 
 - [ ] [Object-Oriented Design](https://course.ccs.neu.edu/cs3500f19/) 
 - [ ] [Software Architecture](https://www.coursera.org/learn/software-architecture) 
@@ -21,4 +21,4 @@ Courses | Started | Finished | Article
 Courses | Started | Finished | Article 
 :-- | :--: | :--: | :--:
 [Systematic Program Design](https://learning.edx.org/course/course-v1:UBCx+SPD1x+2T2015) | 10/03/2026 | 19/06/2026 | Still nothing...
-[Class-based Program Design](https://course.ccs.neu.edu/cs2510sp22/index.html) | 21/06/2026 | Future | Still nothing...
+[Class-based Program Design](https://course.ccs.neu.edu/cs2510sp22/index.html) | 21/06/2026 | 27/12/2026 | Still nothing...
